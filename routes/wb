@@ -1,0 +1,88 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ItemController;
+use App\Http\Controllers\OpeningInventoryController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\InventorySiteController;
+use App\Http\Controllers\VendorController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\IspPackageController;
+use App\Http\Controllers\IspSubscriptionController;
+use App\Http\Controllers\AccountController; 
+use App\Http\Controllers\TransactionController; 
+use App\Http\Controllers\ExpenseCategoryController; 
+use App\Http\Controllers\ReportController;
+
+Route::get('lang/{locale}', function ($locale) {
+    if (in_array($locale, ['en', 'fa', 'ps'])) { // فقط زبان‌های مجاز
+        session()->put('locale', $locale);
+    }
+    return redirect()->back();
+})->name('lang.switch');
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/', function () { return view('welcome'); });
+Route::get('/dashboard', function () { return view('dashboard'); })
+    ->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+
+    // --- بخش فروش و مشتریان ---
+    Route::resource('customers', CustomerController::class);
+    Route::resource('sales', SaleController::class)->except(['edit', 'update']); 
+    Route::get('isp-subscriptions/create', [IspSubscriptionController::class, 'create'])->name('isp-subscriptions.create');
+    Route::post('isp-subscriptions', [IspSubscriptionController::class, 'store'])->name('isp-subscriptions.store');
+
+    // --- بخش انبارداری و خرید ---
+    Route::resource('purchases', PurchaseController::class)->except(['edit', 'update']); 
+    Route::resource('vendors', VendorController::class);
+    Route::resource('inventory-sites', InventorySiteController::class);
+    Route::resource('items', ItemController::class); 
+    Route::get('opening-inventory', [OpeningInventoryController::class, 'index'])->name('opening.inventory.index');
+    Route::post('opening-inventory', [OpeningInventoryController::class, 'store'])->name('opening.inventory.store');
+
+    // --- بخش تنظیمات ISP ---
+    Route::resource('isp-packages', IspPackageController::class); 
+
+    // --- بخش مدیریت مالی ---
+    Route::resource('accounts', AccountController::class); 
+    Route::resource('expense-categories', ExpenseCategoryController::class); 
+
+    Route::get('customer-payments/create', [TransactionController::class, 'createCustomerPayment'])->name('customer-payments.create');
+    Route::post('customer-payments', [TransactionController::class, 'storeCustomerPayment'])->name('customer-payments.store');
+
+    Route::get('expenses', [TransactionController::class, 'indexExpenses'])->name('expenses.index');
+    Route::get('expenses/create', [TransactionController::class, 'createExpense'])->name('expenses.create');
+    Route::post('expenses', [TransactionController::class, 'storeExpense'])->name('expenses.store');
+    Route::get('expenses/{expense}', [TransactionController::class, 'showExpense'])->name('expenses.show'); 
+    Route::get('expenses/{expense}/edit', [TransactionController::class, 'editExpense'])->name('expenses.edit'); 
+    Route::put('expenses/{expense}', [TransactionController::class, 'updateExpense'])->name('expenses.update'); 
+    Route::delete('expenses/{expense}', [TransactionController::class, 'destroyExpense'])->name('expenses.destroy');
+
+    // [بروزرسانی] مسیرهای گزارش‌گیری
+    Route::get('reports/daily-summary', [ReportController::class, 'dailySummary'])->name('reports.daily-summary');
+    Route::get('reports/customer-debts', [ReportController::class, 'customerDebts'])->name('reports.customer-debts');
+    Route::get('reports/activated-packages', [ReportController::class, 'activatedPackages'])->name('reports.activated-packages');
+    Route::get('reports/cash-receipts', [ReportController::class, 'cashReceipts'])->name('reports.cash-receipts');
+    Route::get('reports/stock-status', [ReportController::class, 'stockStatus'])->name('reports.stock-status');
+    Route::get('reports/purchase-history', [ReportController::class, 'purchaseHistory'])->name('reports.purchase-history');
+    Route::get('reports/sale-history', [ReportController::class, 'saleHistory'])->name('reports.sale-history');
+    Route::get('reports/account-ledger', [ReportController::class, 'accountLedger'])->name('reports.account-ledger'); // <-- [جدید]
+
+
+    // --- بخش پروفایل کاربر ---
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+
+require __DIR__.'/auth.php';
